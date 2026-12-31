@@ -1,0 +1,97 @@
+/* Colours taken from a paper attendance register: green ledger paper,
+   blue ink for present, red pen for absent. */
+:root {
+  --paper: #dfeadf;
+  --page: #f7fbf6;
+  --rule: #a9c3ad;
+  --ink: #1f2f7a;
+  --text: #17203f;
+  --red: #b3202c;
+}
+
+* { box-sizing: border-box; margin: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--paper);
+  color: var(--text);
+  font: 1.0625rem/1.6 "Schibsted Grotesk Variable", system-ui, sans-serif;
+}
+#root { max-width: 72rem; margin: 0 auto; padding: 0 clamp(1.25rem, 4vw, 3rem); }
+a { color: var(--ink); text-underline-offset: 0.2em; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+p { max-width: 62ch; }
+.error { color: var(--red); font-weight: 600; }
+
+header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 2rem; padding: 1.5rem 0; }
+nav { display: flex; gap: 1.5rem; }
+.name { font-weight: 700; text-decoration: none; }
+
+.intro { padding: clamp(2.5rem, 7vw, 5rem) 0 2.5rem; }
+h1 {
+  max-width: 17ch;
+  margin-bottom: 1.5rem;
+  color: var(--ink);
+  font-size: clamp(2.5rem, 7vw, 5rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+/* Attendance calculator */
+.attendance { display: grid; grid-template-columns: 15rem 1fr; background: var(--page); border: 2px solid var(--ink); }
+.attendance form { display: grid; align-content: start; border-right: 2px solid var(--ink); }
+.attendance label { padding: 1rem 1.25rem; border-bottom: 1px solid var(--rule); }
+.attendance input {
+  display: block; width: 100%; padding: 0; border: 0; background: none;
+  color: var(--ink); font-family: inherit; font-size: 2.25rem; font-weight: 700; line-height: 1.2;
+}
+.result { padding: 1.5rem clamp(1.25rem, 3vw, 2.25rem) 2rem; min-height: 19rem; }
+.answer { font-size: clamp(1.5rem, 3.2vw, 2.25rem); font-weight: 750; line-height: 1.15; letter-spacing: -0.02em; margin-bottom: 0.4rem; }
+.register { display: grid; grid-template-columns: repeat(auto-fill, minmax(1.5rem, 1fr)); gap: 3px; margin: 1.5rem 0 1rem; }
+.register i { aspect-ratio: 1; }
+.present { background: var(--ink); }
+.absent { background: linear-gradient(to top right, transparent 44%, var(--red) 44% 56%, transparent 56%); border: 1.5px solid var(--red); }
+.skip { border: 1.5px dashed var(--red); }
+.attend { border: 1.5px dashed var(--ink); }
+.key { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; padding: 0; list-style: none; font-size: 0.95rem; }
+.key li { display: flex; align-items: center; gap: 0.5rem; }
+.key i { width: 1rem; height: 1rem; }
+
+/* Sections: heading on the left, content on the right */
+#projects, .about, #contact { display: grid; grid-template-columns: 15rem 1fr; gap: 1.5rem 2rem; padding-top: clamp(4rem, 9vw, 7rem); }
+h2 { color: var(--ink); font-size: 1.75rem; line-height: 1.2; letter-spacing: -0.02em; }
+.about p + p { margin-top: 1rem; }
+
+.filters { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+button { padding: 0.45rem 0.9rem; border: 1.5px solid var(--ink); background: none; color: var(--ink); font: inherit; cursor: pointer; }
+button:hover { background: var(--page); }
+button[aria-pressed="true"], .contact button { background: var(--ink); color: #fff; }
+button:disabled { opacity: 0.6; cursor: default; }
+article { padding: 1.5rem 0; border-bottom: 1px solid var(--rule); }
+h3 { font-size: 1.375rem; line-height: 1.3; margin-bottom: 0.35rem; }
+.meta { margin-top: 0.35rem; font-size: 0.95rem; color: #40506b; }
+
+.contact { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; justify-items: start; }
+.contact label { width: 100%; font-weight: 600; }
+.contact .wide, .contact p { grid-column: 1 / -1; }
+.contact input, .contact textarea {
+  display: block; width: 100%; margin-top: 0.35rem; padding: 0.65rem 0.75rem;
+  border: 1.5px solid var(--ink); border-radius: 0; background: var(--page); color: var(--text); font: inherit; resize: vertical;
+}
+.contact button { padding: 0.65rem 1.25rem; }
+.contact p { min-height: 1.6em; }
+
+footer { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin-top: 4rem; padding: 1.5rem 0 2.5rem; border-top: 2px solid var(--ink); }
+footer span { margin-left: auto; }
+
+@media (max-width: 46rem) {
+  #projects, .about, #contact, .attendance { grid-template-columns: 1fr; }
+  .attendance form { grid-template-columns: repeat(3, 1fr); border-right: 0; border-bottom: 2px solid var(--ink); }
+  .attendance label { padding: 0.75rem; border-bottom: 0; font-size: 0.9rem; line-height: 1.3; display: flex; flex-direction: column; justify-content: space-between; }
+  .attendance label + label { border-left: 1px solid var(--rule); }
+  .attendance input { font-size: 1.75rem; }
+  .contact { grid-template-columns: 1fr; }
+  footer span { margin-left: 0; width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
