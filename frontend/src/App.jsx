@@ -17,6 +17,7 @@ export default function App() {
         <a className="name" href="#top">Pavan Krishnan J J</a>
         <nav>
           <a href="#projects">Projects</a>
+          <a href="#about">About</a>
           <a href="#contact">Contact</a>
         </nav>
       </header>
@@ -32,7 +33,7 @@ export default function App() {
         </section>
         <Attendance />
         <Projects />
-        <section className="about">
+        <section className="about" id="about">
           <h2>What I work with</h2>
           <div>
             <p>
