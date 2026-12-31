@@ -1,0 +1,93 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+
+# Finish one deployment before starting the next
+concurrency: deploy-main
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY: ghcr.io/${{ github.repository_owner }}
+  IMAGE_TAG: ${{ github.sha }}
+
+jobs:
+  build:
+    name: Build and test the application
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Test the backend
+        working-directory: backend
+        run: |
+          pip install -r requirements-dev.txt
+          pytest
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Build the frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+  images:
+    name: Create and push Docker images
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Log in to GitHub Container Registry
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Build images
+        run: docker compose build
+      - name: Push images
+        run: docker compose push
+
+  deploy:
+    name: Deploy to AWS EC2
+    needs: images
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    env:
+      EC2_HOST: ${{ secrets.EC2_HOST }}
+      SERVER: ubuntu@${{ secrets.EC2_HOST }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up the SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.EC2_SSH_KEY }}" > ~/.ssh/id_ed25519
+          echo "${{ secrets.EC2_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519
+
+      - name: Copy the compose file and settings to EC2
+        run: |
+          printf 'WEB_PORT=80\nREGISTRY=%s\nIMAGE_TAG=%s\n' "$REGISTRY" "$IMAGE_TAG" > .env
+          ssh "$SERVER" mkdir -p portfolio
+          scp docker-compose.yml .env "$SERVER:portfolio/"
+
+      - name: Start the new containers
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | ssh "$SERVER" docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          ssh "$SERVER" 'cd portfolio && docker compose pull && docker compose up -d --no-build --wait; result=$?; docker logout ghcr.io; exit $result'
+          ssh "$SERVER" 'docker image prune -af && docker ps'
+
+      - name: Check that the live site runs this version
+        run: |
+          curl --fail --silent --retry 10 --retry-delay 3 --retry-all-errors "http://$EC2_HOST/" > /dev/null
+          curl --fail --silent --retry 5 --retry-delay 3 --retry-all-errors "http://$EC2_HOST/api/version" | grep "$IMAGE_TAG"
