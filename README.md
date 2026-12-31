@@ -33,9 +33,6 @@ backend/
   projects.py             Project list shown on the site
   tests/
   Dockerfile
-infra/
-  setup-aws.sh            Creates the VPC, security group and EC2 server
-  teardown-aws.sh         Deletes them
 .github/workflows/
   ci-cd.yml               Build, Docker images, deployment
 docker-compose.yml        Runs both containers
@@ -109,26 +106,33 @@ SQLite needs no username or password. The database file lives in a Docker volume
 
 ### 1. Create the AWS server
 
-Open AWS CloudShell, upload `infra/setup-aws.sh` and run:
+I created these in the AWS console, in the Sydney region (`ap-southeast-2`):
 
-```bash
-bash setup-aws.sh
-```
+1. A **VPC** with one public subnet, a route table and an internet gateway.
+2. A **security group** that opens two ports:
+   - **80** for the website.
+   - **22** for deployment over SSH. GitHub's runners have no fixed IP address, so this port is open to all addresses, but the server accepts only the SSH key and never a password.
+3. A `t3.micro` **EC2 server** running Ubuntu 26.04, with this user data to install Docker when it first starts:
 
-It creates a VPC, a public subnet, a security group and a `t3.micro` EC2 server with Docker installed. The security group opens two ports:
+   ```bash
+   #!/bin/bash
+   apt-get update
+   apt-get install -y docker.io docker-compose-v2
+   usermod -aG docker ubuntu
+   systemctl enable --now docker
+   ```
 
-- **80** for the website.
-- **22** for deployment over SSH. GitHub's runners have no fixed IP address, so this port is open to all addresses, but the server accepts only the SSH key and never a password.
+4. An **Elastic IP**, so the address stays the same if the server is restarted.
 
 ### 2. Add the GitHub secrets
 
-The script prints what goes in each one.
+These go in the repository's Settings, under Secrets and variables, Actions.
 
 | Secret | Value |
 | --- | --- |
 | `EC2_HOST` | Public IP address of the server |
-| `EC2_SSH_KEY` | Private SSH key |
-| `EC2_KNOWN_HOSTS` | The server's SSH fingerprint, so the workflow connects only to the right machine |
+| `EC2_SSH_KEY` | Private SSH key (the whole `.pem` file) |
+| `EC2_KNOWN_HOSTS` | The server's public host key, so the workflow connects only to the right machine |
 
 ### 3. Push to main
 
@@ -157,4 +161,4 @@ docker exec portfolio-backend python -c "import sqlite3; print(*sqlite3.connect(
 
 ## Delete the AWS resources
 
-AWS can charge while the server exists. Run `infra/teardown-aws.sh` in CloudShell when it is no longer needed.
+AWS can charge while the server exists. When it is no longer needed, terminate the EC2 instance, release the Elastic IP, then delete the VPC.
